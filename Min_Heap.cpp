@@ -13,7 +13,7 @@ void MIN_HEAP::procolateUp(int i) {
         position[heap[minimum].stationIndex] = minimum;
         position[heap[parent].stationIndex] = parent;
 
-        i = minimum;
+        i = parent;
     }
 }
 
@@ -66,22 +66,16 @@ HeapNode MIN_HEAP::extractMin() {
     }
 
     HeapNode minimum = heap[1];
-    swap(heap[1], heap[size]);
-
     position[minimum.stationIndex] = -1;
-
     if (size == 1) {
         size = 0;
         return minimum;
     }
 
-    position[heap[size].stationIndex] = 1;
-
+    heap[1] = heap[size];
     size--;
-
-    if (size > 0) {
-        procolateDown(1);
-    }
+    position[heap[1].stationIndex] = 1;
+    procolateDown(1);
 
     return minimum;
 }

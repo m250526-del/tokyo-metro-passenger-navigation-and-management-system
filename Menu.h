@@ -74,7 +74,7 @@ void openHistory(int passengerId) {
             cout << "Invalid choice. Try again.\n";
         }
 
-        system("pause");
+        if (choice != 0) system("pause");
 
     } while(choice != 0);
 

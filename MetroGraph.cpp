@@ -472,6 +472,8 @@ string MetroGraph::getStationLine(string code) {
 
 
 void MetroGraph::minimumChanges(string startCode, string endCode, double &totalDistance, int &totalChanges) {
+    totalDistance = -1;
+    totalChanges = -1;
 
     int startIndex = getStationIndex(startCode);
     int endIndex = getStationIndex(endCode);
@@ -654,24 +656,29 @@ void MetroGraph::minimumChanges(string startCode, string endCode, double &totalD
 
     totalDistance = 0;
 
-    for(int i = pathCount; i > 0; i--) {
-
-        int fromIndex = pathStation[i], toIndex = pathStation[i - 1];
-
-        ConnectionNode *edge = station[i]->head;
+    for (int i = pathCount - 1; i > 0; --i) {
+        int fromIndex = pathStation[i];
+        int toIndex = pathStation[i - 1];
+        ConnectionNode *edge = station[fromIndex]->head;
+        bool edgeFound = false;
 
         while(edge != NULL) {
 
             if (edge->target_id == station[toIndex]->code) {
-
                 if (edge->distance >= 0) {
-
                     totalDistance += edge->distance;
                 }
+                edgeFound = true;
                 break;
             }
 
             edge = edge->next;
+        }
+
+        if (!edgeFound) {
+            cout << "Route distance calculation failed.\n";
+            totalDistance = -1;
+            return;
         }
     }
 
