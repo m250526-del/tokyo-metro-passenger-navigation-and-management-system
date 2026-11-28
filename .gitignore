@@ -1,4 +1,5 @@
-./_MACOSX
-./main.exe
-./read.exe
-./read.cpp
+__MACOSX/
+.DS_Store
+._*
+*.exe
+/read.cpp
