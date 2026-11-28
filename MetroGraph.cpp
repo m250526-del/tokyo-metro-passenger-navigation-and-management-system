@@ -518,7 +518,7 @@ void MetroGraph::minimumChanges(string startCode, string endCode, double &totalD
 
     for (int i = 0; i < MAX_STATION; i++) {
         for (int j = 0; j <= MAX_LINES; j++) {
-            changes[i][j] = INT_MAX;
+            changes[i][j] = INF;
             parentStation[i][j] = -1;
             parentLine[i][j] = -1;
         }
