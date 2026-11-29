@@ -489,6 +489,9 @@ string MetroGraph::getStationLine(string code) {
 }
 
 
+// Finds the route with the fewest train changes. Dijkstra on the stations where an edge costs 0 when both
+// stations are on the same line and 1 when their lines differ, so changes[] holds the total changes to each station.
+// Also returns the total distance of the route found.
 void MetroGraph::minimumChanges(string startCode, string endCode, double &totalDistance, int &totalChanges) {
     totalDistance = -1;
     totalChanges = -1;
@@ -501,37 +504,35 @@ void MetroGraph::minimumChanges(string startCode, string endCode, double &totalD
         return;
     }
 
-    const int noLine = maxLines;
-
-    int changes[maxStation][maxLines + 1];
-    int parentStation[maxStation][maxLines + 1];
-    int parentLine[maxStation][maxLines + 1];
+    int changes[maxStation];
+    int previous[maxStation];
+    bool visited[maxStation] = {false};
 
     for (int i = 0; i < maxStation; i++) {
-        for (int j = 0; j <= maxLines; j++) {
-            changes[i][j] = inf;
-            parentStation[i][j] = -1;
-            parentLine[i][j] = -1;
-        }
+        changes[i] = inf;
+        previous[i] = -1;
     }
 
-    Deque dq;
+    changes[startIndex] = 0;
 
-    changes[startIndex][noLine] = 0;
-    dq.pushFront(startIndex, noLine, 0);
+    MIN_HEAP h;
 
-    DequeNode current;
+    h.insert(startIndex, 0);
 
-    while (!dq.isEmpty()) {
+    while (!h.isEmpty()) {
 
-        dq.popFront(current);
+        HeapNode curr = h.extractMin();
 
-        int u = current.stationIndex;
-        int currentLineIndex = current.lineIndex;
-        int currentChanges = current.changes;
+        int u = curr.stationIndex;
 
-        if (currentChanges != changes[u][currentLineIndex]) {
+        if (visited[u]) {
             continue;
+        }
+
+        visited[u] = true;
+
+        if (u == endIndex) {
+            break;
         }
 
         ConnectionNode *edge = station[u]->head;
@@ -540,31 +541,26 @@ void MetroGraph::minimumChanges(string startCode, string endCode, double &totalD
 
             int v = edge->targetIndex;
 
-            int nextLineIndex = currentLineIndex;
-            int extraChanges = 0;
+            if (!visited[v]) {
 
-            if (edge->type_id == 1) {
+                int cost = 0;
 
-                nextLineIndex = station[v]->lineIndex;
-
-                if (currentLineIndex != noLine && currentLineIndex != nextLineIndex) {
-                    extraChanges = 1;
+                if (station[u]->lineIndex != station[v]->lineIndex) {
+                    cost = 1;
                 }
-            }
 
-            int newChanges = currentChanges + extraChanges;
+                int newChanges = changes[u] + cost;
 
-            if (newChanges < changes[v][nextLineIndex]) {
-                changes[v][nextLineIndex] = newChanges;
+                if (newChanges < changes[v]) {
+                    changes[v] = newChanges;
+                    previous[v] = u;
 
-                parentStation[v][nextLineIndex] = u;
-                parentLine[v][nextLineIndex] = currentLineIndex;
-
-                if (extraChanges == 0) {
-                    dq.pushFront(v, nextLineIndex, newChanges);
-                }
-                else {
-                    dq.pushBack(v, nextLineIndex, newChanges);
+                    if (h.PresentInHeap(v)) {
+                        h.updateHeap(v, newChanges);
+                    }
+                    else {
+                        h.insert(v, newChanges);
+                    }
                 }
             }
 
@@ -572,55 +568,20 @@ void MetroGraph::minimumChanges(string startCode, string endCode, double &totalD
         }
     }
 
-    int answer = inf;
-    int bestLine = -1;
-
-    for (int j = 0; j <= maxLines; j++) {
-        if (changes[endIndex][j] < answer) {
-            answer = changes[endIndex][j];
-            bestLine = j;
-        }
-    }
-
-    if (answer == inf) {
+    if (changes[endIndex] == inf) {
         cout << "No route found.\n";
         return;
     }
 
-    const int maxStates = maxStation * (maxLines + 1);
-
-    int pathStation[maxStates];
-    int pathLine[maxStates];
+    int pathStation[maxStation];
     int pathCount = 0;
 
-    int u = endIndex;
-    int line = bestLine;
+    int current = endIndex;
 
-    while (pathCount < maxStates) {
-
-        pathStation[pathCount] = u;
-        pathLine[pathCount] = line;
+    while (current != -1) {
+        pathStation[pathCount] = current;
         pathCount++;
-
-        if (u == startIndex && line == noLine) {
-            break;
-        }
-
-        int prevStation = parentStation[u][line];
-        int prevLine = parentLine[u][line];
-
-        if (prevStation == -1 || prevLine == -1) {
-            cout << "Route reconstruction failed.\n";
-            return;
-        }
-
-        u = prevStation;
-        line = prevLine;
-    }
-
-    if (pathStation[pathCount - 1] != startIndex) {
-        cout << "Route reconstruction failed.\n";
-        return;
+        current = previous[current];
     }
 
     totalDistance = 0;
@@ -651,7 +612,7 @@ void MetroGraph::minimumChanges(string startCode, string endCode, double &totalD
         }
     }
 
-    totalChanges = answer;
+    totalChanges = changes[endIndex];
 
     cout << "\n========== JOURNEY DETAILS ==========\n";
     cout << "\nStation Sequence:\n";
@@ -668,49 +629,41 @@ void MetroGraph::minimumChanges(string startCode, string endCode, double &totalD
     cout << "\n";
     cout << "\nRailway Lines Used:\n";
 
-    string previousLine = "";
-    bool firstLine = true;
-
-    for (int i = pathCount - 1; i >= 0; i--) {
-        int lineIndex = pathLine[i];
-
-        if (lineIndex == noLine) {
-            continue;
-        }
-
-        string lineName = lineNames[lineIndex];
-
-        if (lineName != previousLine) {
-
-            if (!firstLine) {
-                cout << " -> ";
-            }
-
-            cout << lineName;
-
-            previousLine = lineName;
-            firstLine = false;
-        }
-    }
-
-    if (firstLine) {
+    if (pathCount == 1) {
         cout << "No train required";
+    }
+    else {
+        string previousLine = "";
+
+        for (int i = pathCount - 1; i >= 0; i--) {
+
+            string lineName = lineNames[station[pathStation[i]]->lineIndex];
+
+            if (lineName != previousLine) {
+
+                if (previousLine != "") {
+                    cout << " -> ";
+                }
+
+                cout << lineName;
+
+                previousLine = lineName;
+            }
+        }
     }
 
     cout << "\n";
 
     bool foundChange = false;
 
-    for (int i = pathCount - 2; i >= 0; i--) {
+    for (int i = pathCount - 1; i > 0; i--) {
 
-        int previousLineIndex = pathLine[i + 1];
-        int currentLineIndex = pathLine[i];
+        int fromIndex = pathStation[i];
+        int toIndex = pathStation[i - 1];
 
-        if (previousLineIndex != noLine && currentLineIndex != noLine && previousLineIndex != currentLineIndex) {
+        if (station[fromIndex]->lineIndex != station[toIndex]->lineIndex) {
 
-            int changeStation = pathStation[i + 1];
-
-            cout << station[changeStation]->code << " (" << station[changeStation]->name << ")" << ": " << lineNames[previousLineIndex] << " -> " << lineNames[currentLineIndex] << "\n";
+            cout << station[fromIndex]->code << " (" << station[fromIndex]->name << ")" << ": " << lineNames[station[fromIndex]->lineIndex] << " -> " << lineNames[station[toIndex]->lineIndex] << "\n";
 
             foundChange = true;
         }
@@ -720,6 +673,6 @@ void MetroGraph::minimumChanges(string startCode, string endCode, double &totalD
         cout << "No train changes required.\n";
     }
 
-    cout << "\nTotal Train Changes: " << answer << "\n";
+    cout << "\nTotal Train Changes: " << totalChanges << "\n";
     cout << "=====================================\n";
 }

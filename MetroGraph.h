@@ -3,7 +3,6 @@
 
 #include "STRUCTURE.h"
 #include "Min_Heap.h"
-#include "Deque.h"
 #include <queue>
 #include <stack>
 
