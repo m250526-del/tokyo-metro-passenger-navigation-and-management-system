@@ -8,7 +8,6 @@
 const int normalPriority = 0;
 const int vipPriority = 1;
 
-// Reads an integer. Returns false (and clears the bad input) when the user types something that is not a number.
 bool readInt(int &value) {
 
     if (cin >> value) {
@@ -100,7 +99,6 @@ void openHistory(int passengerId) {
     } while (choice != 0);
 }
 
-// Adds one reservation to the shared priority queue with the given priority (0 = normal, 1 = VIP/special).
 void addReservation(MAX_HEAP &reservations, int priority) {
 
     if (reservations.isFull()) {
@@ -134,7 +132,6 @@ void addReservation(MAX_HEAP &reservations, int priority) {
     }
 }
 
-// Asks for a station code and shows that station's details.
 void searchStationByCode(MetroGraph &metro) {
 
     string code;
@@ -145,7 +142,6 @@ void searchStationByCode(MetroGraph &metro) {
     metro.searchByCode(code);
 }
 
-// Asks for a station name and shows every station with that name. The whole line is read because some names contain spaces.
 void searchStationByName(MetroGraph &metro) {
 
     string name;
@@ -211,7 +207,6 @@ void processNextReservation(MetroGraph &metro, MAX_HEAP &reservations) {
     processReservation(metro, res);
 }
 
-// Handles options 1-7, which are identical in the passenger and administrator menus. Returns false if the choice is not one of them.
 bool handleCommonChoice(int choice, MetroGraph &metro) {
 
     switch (choice) {

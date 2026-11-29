@@ -21,8 +21,6 @@ public:
     bool isFull();
     void insert(int passengerId, string source, string destination, int priority);
     Reservation extractMax();
-    Reservation getMax();
-    void display();
     ~MAX_HEAP();
 
 

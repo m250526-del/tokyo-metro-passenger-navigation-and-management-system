@@ -22,7 +22,6 @@ StationNode* MetroGraph::findStation(string code) {
     return station[index];
 }
 
-// Returns the index of a line name, registering it the first time it is seen. Returns -1 if the line table is full.
 int MetroGraph::getLineIndex(string lineName) {
 
     for (int i = 0; i < lineCount; i++) {
@@ -147,7 +146,7 @@ void MetroGraph::LoadLines(string FilePath) {
         int first = stoi(firstCode);
         int second = stoi(secondCode);
 
-        int totalConnections = second - first;      // 19 - 01 total number of stations
+        int totalConnections = second - first;
 
         double distance[maxStation];
         int duration[maxStation];
@@ -276,7 +275,6 @@ void MetroGraph::loadTransition(string FilePath) {
     file.close();
 }
 
-// Looks the code up in the code hash table. Different codes can share a bucket, so each key in the chain is compared.
 int MetroGraph::getStationIndex(string code) {
 
     string key = toLower(code);
@@ -293,83 +291,6 @@ int MetroGraph::getStationIndex(string code) {
     }
 
     return -1;
-}
-
-void MetroGraph::BFS(string startCode) {
-    int index = getStationIndex(startCode);
-
-    if (index == -1) {
-        cout << "Starting station not Found...\n";
-        return;
-    }
-
-    bool visited[maxStation] = {false};
-
-    queue<StationNode*> q;
-
-    q.push(station[index]);
-
-    
-    visited[index] = true;
-    
-    while (!q.empty()) {
-        ConnectionNode* curr = q.front()->head;
-        cout << q.front()->code << " ";
-
-        q.pop();
-
-        while (curr) {
-            index = curr->targetIndex;
-
-            if (!visited[index]) {
-
-                q.push(station[index]);
-                visited[index] = true;
-            }
-
-            curr = curr->next;
-        }
-    }
-
-}
-
-void MetroGraph::DFS(string startCode) {
-
-    int index = getStationIndex(startCode);
-
-    if (index == -1) {
-        cout << "Starting station not Found...\n";
-        return;
-    }
-
-    bool visited[maxStation] = {false};
-
-    stack<StationNode*> st;
-
-    st.push(station[index]);
-    visited[index] = true;
-
-    while (!st.empty()) {
-        ConnectionNode *curr = st.top()->head;
-
-        cout << st.top()->code << " ";
-
-        st.pop();
-
-        while (curr) {
-            index = curr->targetIndex;
-
-            if (!visited[index]) {
-                st.push(station[index]);
-                visited[index] = true;
-            }
-
-            curr = curr->next;
-
-        }
-
-    }
-
 }
 
 void MetroGraph::display() {
@@ -504,9 +425,6 @@ string MetroGraph::getStationLine(string code) {
 }
 
 
-// Finds the route with the fewest train changes. Dijkstra on the stations where an edge costs 0 when both
-// stations are on the same line and 1 when their lines differ, so changes[] holds the total changes to each station.
-// Also returns the total distance of the route found.
 void MetroGraph::minimumChanges(string startCode, string endCode, double &totalDistance, int &totalChanges) {
     totalDistance = -1;
     totalChanges = -1;
@@ -692,7 +610,6 @@ void MetroGraph::minimumChanges(string startCode, string endCode, double &totalD
     cout << "=====================================\n";
 }
 
-// Prints the details of one station: code, name, its own line, the other lines it connects to, and every direct connection.
 void MetroGraph::printStationDetails(int index) {
 
     StationNode *s = station[index];
@@ -747,7 +664,6 @@ void MetroGraph::printStationDetails(int index) {
     }
 }
 
-// Finds one station by its code (any mix of capital and small letters).
 void MetroGraph::searchByCode(string code) {
 
     int index = getStationIndex(code);
@@ -760,7 +676,6 @@ void MetroGraph::searchByCode(string code) {
     printStationDetails(index);
 }
 
-// Finds every station with the given name. Several stations (one per line) can share a name, so the whole chain is checked.
 void MetroGraph::searchByName(string name) {
 
     string key = toLower(name);

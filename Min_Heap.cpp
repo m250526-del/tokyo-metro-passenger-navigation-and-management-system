@@ -80,15 +80,6 @@ HeapNode MIN_HEAP::extractMin() {
     return minimum;
 }
 
-HeapNode MIN_HEAP::getMin() {
-    if (size == 0) {
-        cout << "The heap is Empty...\n";
-        return HeapNode();
-    }
-
-    return heap[1];
-}
-
 bool MIN_HEAP::isEmpty() {
     return size == 0;
 }
@@ -114,4 +105,3 @@ MIN_HEAP::~MIN_HEAP() {
     delete [] heap;
     heap = NULL;
 }
-

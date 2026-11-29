@@ -16,7 +16,6 @@ public:
     MIN_HEAP();
     void insert(int stationIndex, double distance);
     HeapNode extractMin();
-    HeapNode getMin();
     bool isEmpty();
     bool PresentInHeap(int stationIndex);
     void updateHeap(int stationIndex, double distance);

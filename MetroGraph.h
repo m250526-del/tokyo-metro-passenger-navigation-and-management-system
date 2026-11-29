@@ -4,8 +4,6 @@
 #include "STRUCTURE.h"
 #include "Min_Heap.h"
 #include "HashTable.h"
-#include <queue>
-#include <stack>
 
 const int inf = 999999;
 
@@ -35,8 +33,6 @@ public:
     void loadJapneseNames(string FilePath);
     void loadTransition(string FilePath);
     int getStationIndex(string code);
-    void BFS(string startCode);
-    void DFS(string startCode);
     void display();
     void displayName();
     void searchByCode(string code);

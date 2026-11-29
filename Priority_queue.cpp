@@ -92,32 +92,6 @@ Reservation MAX_HEAP::extractMax() {
     return highest;
 }
 
-Reservation MAX_HEAP::getMax() {
-    if (isEmpty()) {
-        cout << "The heap is Empty...\n";
-        return Reservation(); 
-    }
-
-    return heap[1];
-
-}
-
-void MAX_HEAP::display() {
-
-    if (isEmpty()) {
-        cout << "No pending reservations.\n";
-        return;
-    }
-
-    cout << "\n--- Pending Reservations ---\n";
-
-    for (int i = 1; i <= size; i++) {
-
-        cout << "\nPassenger ID: " << heap[i].passengerId << ", Source: " <<  heap[i].source << ", Destination: " << heap[i].destination;
-        cout << "\n";
-    }
-}
-
 MAX_HEAP::~MAX_HEAP() {
     delete[] heap;
     heap = NULL;
