@@ -12,13 +12,14 @@ MetroGraph::MetroGraph() {
 }
 
 StationNode* MetroGraph::findStation(string code) {
-       
-    for(int i = 0; i < stationCount; i++) {
-        if (station[i]->code == code) {
-            return station[i];
-        }
+
+    int index = getStationIndex(code);
+
+    if (index == -1) {
+        return NULL;
     }
-    return NULL;
+
+    return station[index];
 }
 
 // Returns the index of a line name, registering it the first time it is seen. Returns -1 if the line table is full.
@@ -60,7 +61,12 @@ void MetroGraph::addStation(string code, string name, string japneseName) {
     }
 
     StationNode *newNode = new StationNode(code, name, japneseName, lineIndex);
+
     station[stationCount] = newNode;
+
+    codeTable.insert(code, stationCount);
+    nameTable.insert(name, stationCount);
+
     stationCount++;
 }
 
@@ -270,11 +276,20 @@ void MetroGraph::loadTransition(string FilePath) {
     file.close();
 }
 
+// Looks the code up in the code hash table. Different codes can share a bucket, so each key in the chain is compared.
 int MetroGraph::getStationIndex(string code) {
-    for(int i = 0; i < stationCount; i++) {
-        if (station[i]->code == code) {
-            return i;
+
+    string key = toLower(code);
+
+    HashNode *node = codeTable.getChain(key);
+
+    while (node != NULL) {
+
+        if (node->key == key) {
+            return node->stationIndex;
         }
+
+        node = node->next;
     }
 
     return -1;
@@ -675,4 +690,96 @@ void MetroGraph::minimumChanges(string startCode, string endCode, double &totalD
 
     cout << "\nTotal Train Changes: " << totalChanges << "\n";
     cout << "=====================================\n";
+}
+
+// Prints the details of one station: code, name, its own line, the other lines it connects to, and every direct connection.
+void MetroGraph::printStationDetails(int index) {
+
+    StationNode *s = station[index];
+
+    cout << "\n--------------------------------\n";
+    cout << "Station Code: " << s->code << "\n";
+    cout << "Station Name: " << s->name << "\n";
+    cout << "Line: " << lineNames[s->lineIndex] << "\n";
+
+    bool seenLine[maxLines] = {false};
+    bool hasInterchange = false;
+
+    cout << "Connecting Lines: ";
+
+    ConnectionNode *edge = s->head;
+
+    while (edge) {
+
+        int otherLine = station[edge->targetIndex]->lineIndex;
+
+        if (otherLine != s->lineIndex && !seenLine[otherLine]) {
+
+            if (hasInterchange) {
+                cout << ", ";
+            }
+
+            cout << lineNames[otherLine];
+
+            seenLine[otherLine] = true;
+            hasInterchange = true;
+        }
+
+        edge = edge->next;
+    }
+
+    if (!hasInterchange) {
+        cout << "None";
+    }
+
+    cout << "\n";
+    cout << "Direct Connections:\n";
+
+    edge = s->head;
+
+    while (edge) {
+
+        StationNode *neighbour = station[edge->targetIndex];
+
+        cout << "  " << neighbour->code << " (" << neighbour->name << ") - " << edge->distance << " km, " << edge->type << "\n";
+
+        edge = edge->next;
+    }
+}
+
+// Finds one station by its code (any mix of capital and small letters).
+void MetroGraph::searchByCode(string code) {
+
+    int index = getStationIndex(code);
+
+    if (index == -1) {
+        cout << "Station not found.\n";
+        return;
+    }
+
+    printStationDetails(index);
+}
+
+// Finds every station with the given name. Several stations (one per line) can share a name, so the whole chain is checked.
+void MetroGraph::searchByName(string name) {
+
+    string key = toLower(name);
+
+    HashNode *node = nameTable.getChain(key);
+
+    int found = 0;
+
+    while (node != NULL) {
+
+        if (node->key == key) {
+            printStationDetails(node->stationIndex);
+            found++;
+        }
+
+        node = node->next;
+    }
+
+    if (found == 0) {
+        cout << "Station not found.\n";
+    }
 }
