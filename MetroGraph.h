@@ -3,6 +3,7 @@
 
 #include "STRUCTURE.h"
 #include "Min_Heap.h"
+#include "HashTable.h"
 #include <queue>
 #include <stack>
 
@@ -18,8 +19,12 @@ class MetroGraph {
     string lineNames[maxLines];
     int lineCount;
 
+    HashTable codeTable;
+    HashTable nameTable;
+
     StationNode* findStation(string code);
     int getLineIndex(string lineName);
+    void printStationDetails(int index);
 public:
 
     MetroGraph();
@@ -34,6 +39,8 @@ public:
     void DFS(string startCode);
     void display();
     void displayName();
+    void searchByCode(string code);
+    void searchByName(string name);
     void Dijkstra(string startCode, string destCode);
     string getStationLine(string code);
     void minimumChanges(string startCode, string endCode, double &totalDistance, int &totalChanges);
