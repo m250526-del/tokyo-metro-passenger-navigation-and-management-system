@@ -2,9 +2,11 @@
 #define MENU_H
 
 #include "METROGRAPH.h"
-#include "QUEUE.h"
 #include "PRIORITY_QUEUE.h"
 #include "HISTORY.h"
+
+const int normalPriority = 0;
+const int vipPriority = 1;
 
 void processReservation(MetroGraph &metro, Reservation res) {
 
@@ -81,15 +83,43 @@ void openHistory(int passengerId) {
 }
 
 
-void Menu(MetroGraph &metro, Queue &normalQueue, MAX_HEAP &priorityQueue) {
+// Adds one reservation to the shared priority queue with the given priority (0 = normal, 1 = VIP/special).
+void addReservation(MAX_HEAP &reservations, int priority) {
+
+    if (reservations.isFull()) {
+        cout << "Reservation Queue is Full...\n";
+        return;
+    }
+
+    int passengerId;
+    string source, destination;
+
+    cout << "Enter passenger ID: ";
+    cin >> passengerId;
+
+    cout << "Enter source station code: ";
+    cin >> source;
+
+    cout << "Enter destination station code: ";
+    cin >> destination;
+
+    reservations.insert(passengerId, source, destination, priority);
+
+    if (priority == vipPriority) {
+        cout << "Priority reservation added successfully.\n";
+    }
+    else {
+        cout << "Normal reservation added successfully.\n";
+    }
+}
+
+void Menu(MetroGraph &metro, MAX_HEAP &reservations) {
 
     int choice;
 
     do {
 
-
         system("cls");
-
 
         cout << "\n========== TOKYO METRO SYSTEM ==========\n";
         cout << "1. Explore Station Names\n";
@@ -97,10 +127,9 @@ void Menu(MetroGraph &metro, Queue &normalQueue, MAX_HEAP &priorityQueue) {
         cout << "3. Plan Fastest Route (Minimum Distance)\n";
         cout << "4. Plan Route (Minimum Train Changes)\n";
         cout << "5. Add Normal Reservation\n";
-        cout << "6. Add Priority Reservation\n";
-        cout << "7. Process Next Normal Reservation\n";
-        cout << "8. Process Highest Priority Reservation\n";
-        cout << "9. View Passenger Travel History\n";
+        cout << "6. Add Priority Reservation (VIP / Special)\n";
+        cout << "7. Process Next Reservation\n";
+        cout << "8. View Passenger Travel History\n";
         cout << "0. Exit\n";
         cout << "Enter choice: ";
 
@@ -113,7 +142,6 @@ void Menu(MetroGraph &metro, Queue &normalQueue, MAX_HEAP &priorityQueue) {
             break;
 
         case 2:
-
             metro.display();
             break;
 
@@ -132,6 +160,7 @@ void Menu(MetroGraph &metro, Queue &normalQueue, MAX_HEAP &priorityQueue) {
         }
 
         case 4: {
+
             string source, destination;
 
             cout << "Enter source station code: ";
@@ -140,81 +169,35 @@ void Menu(MetroGraph &metro, Queue &normalQueue, MAX_HEAP &priorityQueue) {
             cout << "Enter destination station code: ";
             cin >> destination;
 
-             double distance;
+            double distance;
             int changes;
 
             metro.minimumChanges(source, destination, distance, changes);
-
             break;
         }
 
-        case 5: {
-
-            int passengerId;
-            string source, destination;
-
-            cout << "Enter passenger ID: ";
-            cin >> passengerId;
-
-            cout << "Enter source station code: ";
-            cin >> source;
-
-            cout << "Enter destination station code: ";
-            cin >> destination;
-
-            normalQueue.enqueue(passengerId, source, destination);
-
+        case 5:
+            addReservation(reservations, normalPriority);
             break;
 
-        }
-
-        case 6: {
-
-            int passengerId, priority;
-            string source, destination;
-
-            cout << "Enter passenger ID: ";
-            cin >> passengerId;
-
-            cout << "Enter source station code: ";
-            cin >> source;
-
-            cout << "Enter destination station code: ";
-            cin >> destination;
-
-            cout << "Enter priority (Highest Number  == Highest Priority): ";
-            cin >> priority;
-
-            priorityQueue.insert(passengerId, source, destination, priority);
-
+        case 6:
+            addReservation(reservations, vipPriority);
             break;
-        }
-        
+
         case 7: {
-            if (normalQueue.isEmpty()) {
 
-                cout << "No normal reservations waiting.\n";
+            if (reservations.isEmpty()) {
+                cout << "No reservations waiting.\n";
                 break;
             }
 
-            Reservation res = normalQueue.dequeue();
+            Reservation res = reservations.extractMax();
             processReservation(metro, res);
             break;
         }
 
         case 8: {
 
-            if (priorityQueue.isEmpty()) {
-                cout << "No priority reservations waiting.\n";
-                break;
-            }
-
-            Reservation res = priorityQueue.extractMax();
-            processReservation(metro, res);
-            break;
-        }
-
-        case 9: {
             int passengerId;
 
             cout << "Enter passenger ID: ";
@@ -225,20 +208,16 @@ void Menu(MetroGraph &metro, Queue &normalQueue, MAX_HEAP &priorityQueue) {
         }
 
         case 0:
-
             cout << "Exiting Tokyo Metro System...\n";
             break;
 
         default:
             cout << "Invalid choice. Try again.\n";
-
         }
 
         system("pause");
 
-    } while(choice != 0);
-
-
+    } while (choice != 0);
 }
 
 

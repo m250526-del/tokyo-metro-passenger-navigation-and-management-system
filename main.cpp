@@ -8,10 +8,9 @@ int main() {
     metro.loadTransition("./tokyo-metro-data-master/data/transitions.csv");
     metro.loadJapneseNames("./tokyo-metro-data-master/data/stations_jap.csv");
 
-    Queue normalQueue;
-    MAX_HEAP priorityQueue;
+    MAX_HEAP reservations;
 
-    Menu(metro, normalQueue, priorityQueue);
+    Menu(metro, reservations);
 
     return 0;
 }

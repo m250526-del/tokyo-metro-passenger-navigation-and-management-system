@@ -114,16 +114,4 @@ struct Reservation {
     }
 };
 
-struct QueueNode {
-    Reservation data;
-    QueueNode *next;
-
-    QueueNode(Reservation res) {
-        data = res;
-        next = NULL;
-    }
-};
-
-
-
 #endif
