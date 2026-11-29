@@ -57,34 +57,6 @@ struct HeapNode {
         distance = dist;
     }
 };
-
-
-
-struct DequeNode {
-    int stationIndex;
-    int lineIndex;
-    int changes;
-
-    DequeNode *next, *prev;
-
-    DequeNode(int stationIndex, int lineIndex, int changes) {
-        this->lineIndex = lineIndex;
-        this->stationIndex = stationIndex;
-        this->changes = changes;
-
-        next = prev = NULL;
-    }
-
-    DequeNode() {
-        stationIndex = -1;
-        lineIndex = -1;
-        changes = 0;
-
-        next = prev = NULL;
-    }
-
-};
-
 struct HistoryNode {
     string source, destination, date;
     double distance;
