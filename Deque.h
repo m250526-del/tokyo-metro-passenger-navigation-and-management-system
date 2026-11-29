@@ -12,8 +12,8 @@ public:
 
     Deque();
     bool isEmpty();
-    void pushFront(int stationIndex, string line, int changes);
-    void pushBack(int stationIndex, string line, int changes);
+    void pushFront(int stationIndex, int lineIndex, int changes);
+    void pushBack(int stationIndex, int lineIndex, int changes);
     bool popFront(DequeNode &value);
     ~Deque();
 };

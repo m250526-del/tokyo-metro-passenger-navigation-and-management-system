@@ -1,13 +1,14 @@
 #include "MetroGraph.h"
-
+#include <climits>
 MetroGraph::MetroGraph() {
-    station = new StationNode*[MAX_STATION];
+    station = new StationNode*[maxStation];
 
-    for (int i = 0; i < MAX_STATION; i++) {
+    for (int i = 0; i < maxStation; i++) {
         station[i] = NULL;
     }
+
     stationCount = 0;
-    
+    lineCount = 0;
 }
 
 StationNode* MetroGraph::findStation(string code) {
@@ -20,9 +21,28 @@ StationNode* MetroGraph::findStation(string code) {
     return NULL;
 }
 
+// Returns the index of a line name, registering it the first time it is seen. Returns -1 if the line table is full.
+int MetroGraph::getLineIndex(string lineName) {
+
+    for (int i = 0; i < lineCount; i++) {
+        if (lineNames[i] == lineName) {
+            return i;
+        }
+    }
+
+    if (lineCount == maxLines) {
+        return -1;
+    }
+
+    lineNames[lineCount] = lineName;
+    lineCount++;
+
+    return lineCount - 1;
+}
+
 void MetroGraph::addStation(string code, string name, string japneseName) {
 
-    if (stationCount == MAX_STATION) {
+    if (stationCount == maxStation) {
         cout << "Station capacity is Full...\n";
         return;
     }
@@ -32,33 +52,31 @@ void MetroGraph::addStation(string code, string name, string japneseName) {
         return;
     }
 
-    StationNode *newNode = new StationNode(code, name, japneseName);
+    int lineIndex = getLineIndex(getStationLine(code));
 
+    if (lineIndex == -1) {
+        cout << "Maximum line capacity exceeded.\n";
+        return;
+    }
+
+    StationNode *newNode = new StationNode(code, name, japneseName, lineIndex);
     station[stationCount] = newNode;
     stationCount++;
-
-    
 }
 
 void MetroGraph::addConnection(string src, string dest, double dist, int type_id, int time) {
 
-    StationNode *s = findStation(src);
-    StationNode *d = findStation(dest);
+    int srcIndex = getStationIndex(src);
+    int destIndex = getStationIndex(dest);
 
-    if (s == NULL || d == NULL) {
+    if (srcIndex == -1 || destIndex == -1) {
         cout << "Station not exist...\n";
         return;
     }
 
-    ConnectionNode *newNode = new ConnectionNode(dest, dist, type_id, time);
-
-    if (s->head == NULL) {
-        s->head = newNode;
-    }
-    else {
-        newNode->next = s->head;
-        s->head = newNode;
-    }
+    ConnectionNode *newNode = new ConnectionNode(destIndex, dist, type_id, time);
+    newNode->next = station[srcIndex]->head;
+    station[srcIndex]->head = newNode;
 
 }
 
@@ -125,8 +143,8 @@ void MetroGraph::LoadLines(string FilePath) {
 
         int totalConnections = second - first;      // 19 - 01 total number of stations
 
-        double distance[MAX_STATION];
-        int duration[MAX_STATION];
+        double distance[maxStation];
+        int duration[maxStation];
 
         for(int i = 0; i < totalConnections; i++) {
             getline(ss, value, ',');
@@ -270,7 +288,7 @@ void MetroGraph::BFS(string startCode) {
         return;
     }
 
-    bool visited[MAX_STATION] = {false};
+    bool visited[maxStation] = {false};
 
     queue<StationNode*> q;
 
@@ -286,9 +304,9 @@ void MetroGraph::BFS(string startCode) {
         q.pop();
 
         while (curr) {
-            index = getStationIndex(curr->target_id);
+            index = curr->targetIndex;
 
-            if (index != -1 && !visited[index]) {
+            if (!visited[index]) {
 
                 q.push(station[index]);
                 visited[index] = true;
@@ -309,7 +327,7 @@ void MetroGraph::DFS(string startCode) {
         return;
     }
 
-    bool visited[MAX_STATION] = {false};
+    bool visited[maxStation] = {false};
 
     stack<StationNode*> st;
 
@@ -324,9 +342,9 @@ void MetroGraph::DFS(string startCode) {
         st.pop();
 
         while (curr) {
-            index = getStationIndex(curr->target_id);
+            index = curr->targetIndex;
 
-            if (index != -1 && !visited[index]) {
+            if (!visited[index]) {
                 st.push(station[index]);
                 visited[index] = true;
             }
@@ -348,7 +366,7 @@ void MetroGraph::display() {
 
         cout << iter[i]->code << " -> "; 
         while (curr) {
-            cout << curr->target_id << " ";
+            cout << station[curr->targetIndex]->code << " ";
             curr = curr->next;
         }
         cout << endl;
@@ -374,14 +392,14 @@ void MetroGraph::Dijkstra(string startCode, string destCode) {
         return;
     }
 
-    double distance[MAX_STATION];
-    int previous[MAX_STATION];
-    bool visited[MAX_STATION] = {false};
+    double distance[maxStation];
+    int previous[maxStation];
+    bool visited[maxStation] = {false};
 
 
-    for (int i = 0; i < MAX_STATION; i++) {
+    for (int i = 0; i < maxStation; i++) {
         previous[i] = -1;
-        distance[i] = INF;
+        distance[i] = inf;
     }
 
     distance[start] = 0;
@@ -406,9 +424,9 @@ void MetroGraph::Dijkstra(string startCode, string destCode) {
 
         while(edge) {
 
-            int v = getStationIndex(edge->target_id);
+            int v = edge->targetIndex;
 
-            if (v != -1 && !visited[v] && edge->distance >= 0) {
+            if (!visited[v] && edge->distance >= 0) {
                 double dist = distance[u] + edge->distance;
 
                 if (dist < distance[v]) {
@@ -429,12 +447,12 @@ void MetroGraph::Dijkstra(string startCode, string destCode) {
 
     }
 
-    if (distance[dest] == INF) {
+    if (distance[dest] == inf) {
         cout << "\nNo Route Available...\n";
         return;
     }
 
-    int path[MAX_STATION];
+    int path[maxStation];
     int pathSize = 0;
 
     int current = dest;
@@ -483,158 +501,110 @@ void MetroGraph::minimumChanges(string startCode, string endCode, double &totalD
         return;
     }
 
-    string lineNames[MAX_LINES];
-    int lineCount = 0;
+    const int noLine = maxLines;
 
+    int changes[maxStation][maxLines + 1];
+    int parentStation[maxStation][maxLines + 1];
+    int parentLine[maxStation][maxLines + 1];
 
-    for (int i = 0; i < stationCount; i++) {
-
-        string line = getStationLine(station[i]->code);     
-        bool found = false;
-
-        for (int j = 0; j < lineCount; j++) {           // for checking the duplicates
-            if (lineNames[j] == line) {
-                found = true;
-                break;
-            }
-        }
-
-        if (!found) {
-            if (lineCount == MAX_LINES) {
-                cout << "Maximum line capacity exceeded.\n";
-                return;
-            }
-
-            lineNames[lineCount++] = line;
-        }
-    }
-
-    const int NO_LINE = MAX_LINES;
-
-    int changes[MAX_STATION][MAX_LINES + 1];
-
-    int parentStation[MAX_STATION][MAX_LINES + 1];
-    int parentLine[MAX_STATION][MAX_LINES + 1];
-
-    for (int i = 0; i < MAX_STATION; i++) {
-        for (int j = 0; j <= MAX_LINES; j++) {
-            changes[i][j] = INF;
+    for (int i = 0; i < maxStation; i++) {
+        for (int j = 0; j <= maxLines; j++) {
+            changes[i][j] = inf;
             parentStation[i][j] = -1;
             parentLine[i][j] = -1;
         }
     }
 
-
     Deque dq;
 
-    changes[startIndex][NO_LINE] = 0;
-    dq.pushFront(startIndex, "", 0);
+    changes[startIndex][noLine] = 0;
+    dq.pushFront(startIndex, noLine, 0);
 
     DequeNode current;
 
-    while(!dq.isEmpty()) {
+    while (!dq.isEmpty()) {
 
         dq.popFront(current);
 
         int u = current.stationIndex;
-        string currentLine = current.line;
+        int currentLineIndex = current.lineIndex;
         int currentChanges = current.changes;
 
-
-        int currentLineIndex = NO_LINE;
-
-        for(int i = 0; i < lineCount; i++) {
-            if(lineNames[i] == currentLine) {
-                currentLineIndex = i;
-                break;
-            }
+        if (currentChanges != changes[u][currentLineIndex]) {
+            continue;
         }
-
-        if (currentChanges != changes[u][currentLineIndex]) continue;
 
         ConnectionNode *edge = station[u]->head;
 
-        while(edge) {
-            
-            int v = getStationIndex(edge->target_id);
+        while (edge) {
 
-            if (v == -1) {
-                edge = edge->next;
-                continue;
-            }
+            int v = edge->targetIndex;
 
-            string nextLine = currentLine;
+            int nextLineIndex = currentLineIndex;
             int extraChanges = 0;
 
-            if(edge->type_id == 1) {
+            if (edge->type_id == 1) {
 
-                nextLine = getStationLine(edge->target_id);
+                nextLineIndex = station[v]->lineIndex;
 
-                if(currentLine != "" && currentLine != nextLine) extraChanges = 1;
-            }
-
-            int nextLineIndex = NO_LINE;
-
-            for(int i = 0; i < lineCount; i++) {
-                if(lineNames[i] == nextLine) {
-                    nextLineIndex = i;
-                    break;
+                if (currentLineIndex != noLine && currentLineIndex != nextLineIndex) {
+                    extraChanges = 1;
                 }
             }
 
             int newChanges = currentChanges + extraChanges;
 
             if (newChanges < changes[v][nextLineIndex]) {
-
                 changes[v][nextLineIndex] = newChanges;
 
                 parentStation[v][nextLineIndex] = u;
                 parentLine[v][nextLineIndex] = currentLineIndex;
 
                 if (extraChanges == 0) {
-                    dq.pushFront(v, nextLine, newChanges);
+                    dq.pushFront(v, nextLineIndex, newChanges);
                 }
                 else {
-                    dq.pushBack(v, nextLine, newChanges);
+                    dq.pushBack(v, nextLineIndex, newChanges);
                 }
-
             }
+
             edge = edge->next;
-
         }
-
     }
 
-    int answer = INF, bestLine = -1;
+    int answer = inf;
+    int bestLine = -1;
 
-    for(int j = 0; j <= MAX_LINES; j++) {
-        if(changes[endIndex][j] < answer) {
-
+    for (int j = 0; j <= maxLines; j++) {
+        if (changes[endIndex][j] < answer) {
             answer = changes[endIndex][j];
             bestLine = j;
         }
     }
 
-    if (answer == INF) {
+    if (answer == inf) {
         cout << "No route found.\n";
         return;
     }
 
-    const int MAX_STATES = MAX_STATION * (MAX_LINES + 1);
+    const int maxStates = maxStation * (maxLines + 1);
 
-    int pathStation[MAX_STATES], pathLine[MAX_STATES];
+    int pathStation[maxStates];
+    int pathLine[maxStates];
     int pathCount = 0;
 
-    int u = endIndex, line = bestLine;
+    int u = endIndex;
+    int line = bestLine;
 
-
-    while(pathCount < MAX_STATES) {
+    while (pathCount < maxStates) {
 
         pathStation[pathCount] = u;
         pathLine[pathCount] = line;
         pathCount++;
 
-        if (u == startIndex && line == NO_LINE) break;
+        if (u == startIndex && line == noLine) {
+            break;
+        }
 
         int prevStation = parentStation[u][line];
         int prevLine = parentLine[u][line];
@@ -647,7 +617,6 @@ void MetroGraph::minimumChanges(string startCode, string endCode, double &totalD
         u = prevStation;
         line = prevLine;
     }
-
 
     if (pathStation[pathCount - 1] != startIndex) {
         cout << "Route reconstruction failed.\n";
@@ -662,9 +631,9 @@ void MetroGraph::minimumChanges(string startCode, string endCode, double &totalD
         ConnectionNode *edge = station[fromIndex]->head;
         bool edgeFound = false;
 
-        while(edge != NULL) {
+        while (edge != NULL) {
 
-            if (edge->target_id == station[toIndex]->code) {
+            if (edge->targetIndex == toIndex) {
                 if (edge->distance >= 0) {
                     totalDistance += edge->distance;
                 }
@@ -687,15 +656,13 @@ void MetroGraph::minimumChanges(string startCode, string endCode, double &totalD
     cout << "\n========== JOURNEY DETAILS ==========\n";
     cout << "\nStation Sequence:\n";
 
-
     for (int i = pathCount - 1; i >= 0; i--) {
 
-        int index = pathStation[i];
+        cout << station[pathStation[i]]->code;
 
-        cout << station[index]->code;
-
-        if (i > 0)
+        if (i > 0) {
             cout << " -> ";
+        }
     }
 
     cout << "\n";
@@ -704,30 +671,33 @@ void MetroGraph::minimumChanges(string startCode, string endCode, double &totalD
     string previousLine = "";
     bool firstLine = true;
 
-    for(int i = pathCount - 1; i >= 0; i--) {
+    for (int i = pathCount - 1; i >= 0; i--) {
         int lineIndex = pathLine[i];
 
-        if(lineIndex == NO_LINE) continue;
+        if (lineIndex == noLine) {
+            continue;
+        }
 
-        string current = lineNames[lineIndex];
+        string lineName = lineNames[lineIndex];
 
-        if (current != previousLine) {
+        if (lineName != previousLine) {
 
-            if (!firstLine) cout << " -> ";
+            if (!firstLine) {
+                cout << " -> ";
+            }
 
-            cout << current;
+            cout << lineName;
 
-            previousLine = current;
+            previousLine = lineName;
             firstLine = false;
         }
     }
 
-    if (firstLine)
+    if (firstLine) {
         cout << "No train required";
+    }
 
     cout << "\n";
-
-
 
     bool foundChange = false;
 
@@ -736,24 +706,20 @@ void MetroGraph::minimumChanges(string startCode, string endCode, double &totalD
         int previousLineIndex = pathLine[i + 1];
         int currentLineIndex = pathLine[i];
 
-        if (previousLineIndex != NO_LINE &&
-            currentLineIndex != NO_LINE &&
-            previousLineIndex != currentLineIndex) {
+        if (previousLineIndex != noLine && currentLineIndex != noLine && previousLineIndex != currentLineIndex) {
 
             int changeStation = pathStation[i + 1];
 
-            cout << station[changeStation]->code
-                << " (" << station[changeStation]->name << ")"
-                << ": " << lineNames[previousLineIndex]
-                << " -> " << lineNames[currentLineIndex] << "\n";
+            cout << station[changeStation]->code << " (" << station[changeStation]->name << ")" << ": " << lineNames[previousLineIndex] << " -> " << lineNames[currentLineIndex] << "\n";
 
             foundChange = true;
         }
     }
 
-    if (!foundChange) cout << "No train changes required.\n";
+    if (!foundChange) {
+        cout << "No train changes required.\n";
+    }
 
     cout << "\nTotal Train Changes: " << answer << "\n";
     cout << "=====================================\n";
-
 }

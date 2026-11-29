@@ -9,8 +9,8 @@ bool Deque::isEmpty() {
     return size == 0;
 }
 
-void Deque::pushFront(int stationIndex, string line, int changes) {
-    DequeNode *newNode = new DequeNode(stationIndex, line, changes);
+void Deque::pushFront(int stationIndex, int lineIndex, int changes) {
+    DequeNode *newNode = new DequeNode(stationIndex, lineIndex, changes);
 
     if (isEmpty()) {
         front = back = newNode;
@@ -25,8 +25,8 @@ void Deque::pushFront(int stationIndex, string line, int changes) {
 
 }
 
-void Deque::pushBack(int stationIndex, string line, int changes) {
-    DequeNode *newNode = new DequeNode(stationIndex, line, changes);
+void Deque::pushBack(int stationIndex, int lineIndex, int changes) {
+    DequeNode *newNode = new DequeNode(stationIndex, lineIndex, changes);
 
     if (isEmpty()) {
         front = back = newNode;
@@ -46,7 +46,7 @@ bool Deque::popFront(DequeNode &value) {
     DequeNode *tmp = front;
 
     value.stationIndex = tmp->stationIndex;
-    value.line = tmp->line;
+    value.lineIndex = tmp->lineIndex;
     value.changes = tmp->changes;
 
     front = front->next;
