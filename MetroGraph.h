@@ -4,18 +4,23 @@
 #include "STRUCTURE.h"
 #include "Min_Heap.h"
 #include "Deque.h"
-#define INF 999999
 #include <queue>
 #include <stack>
 
+const int inf = 999999;
+
 class MetroGraph {
     
-    static const int MAX_STATION = 350, MAX_LINES = 30;
+    static const int maxStation = 350, maxLines = 30;
 
     StationNode **station;
     int stationCount;
 
+    string lineNames[maxLines];
+    int lineCount;
+
     StationNode* findStation(string code);
+    int getLineIndex(string lineName);
 public:
 
     MetroGraph();
